@@ -15,7 +15,6 @@
         <tr>
           <th>ID</th>
           <th>{{tr "Name"}}</th>
-          <th>{{tr "Enable"}}</th>
           <th>{{tr "Target"}}</th>
           <th>{{tr "Coverage"}}</th>
           <th>{{tr "SpecificServers"}}</th>
@@ -27,6 +26,7 @@
           <th>{{tr "EnableTriggerTask"}}</th>
           <th>{{tr "FailTriggerTasks"}}</th>
           <th>{{tr "RecoverTriggerTasks"}}</th>
+          <th>{{tr "Enable"}}</th>
           <th>{{tr "Administration"}}</th>
         </tr>
       </thead>
@@ -35,7 +35,6 @@
         <tr class="dashboard-mobile-detail-row">
           <td data-label="ID">{{$monitor.ID}}</td>
           <td data-label="{{tr "Name"}}">{{$monitor.Name}}</td>
-          <td data-label="{{tr "Enable"}}">{{if $monitor.Disabled}}{{tr "Disabled"}}{{else}}{{tr "Enabled"}}{{end}}</td>
           <td data-label="{{tr "Target"}}" class="dashboard-mobile-wide">{{$monitor.Target}}</td>
           <td data-label="{{tr "Coverage"}}">{{if eq $monitor.Cover 0}}{{tr "CoverAll"}}{{else}}{{tr "IgnoreAll"}}{{end}}</td>
           <td data-label="{{tr "SpecificServers"}}">{{$monitor.SkipServersRaw}}</td>
@@ -50,6 +49,7 @@
           <td data-label="{{tr "EnableTriggerTask"}}">{{$monitor.EnableTriggerTask}}</td>
           <td data-label="{{tr "FailTriggerTasks"}}">{{$monitor.FailTriggerTasksRaw}}</td>
           <td data-label="{{tr "RecoverTriggerTasks"}}">{{$monitor.RecoverTriggerTasksRaw}}</td>
+          <td data-label="{{tr "Enable"}}">{{not $monitor.Disabled}}</td>
           <td data-label="{{tr "Administration"}}">
             <div class="ui mini icon buttons">
               <button class="ui button" onclick="addOrEditMonitor({{$monitor}})">
