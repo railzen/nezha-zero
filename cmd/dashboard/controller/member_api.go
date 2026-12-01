@@ -794,6 +794,7 @@ type monitorForm struct {
 	LatencyNotify          string
 	EnableTriggerTask      string
 	EnableShowInService    string
+	Enabled                string
 	FailTriggerTasksRaw    string
 	RecoverTriggerTasksRaw string
 }
@@ -823,6 +824,7 @@ func (ma *memberAPI) addOrEditMonitor(c *gin.Context) {
 		m.MinLatency = mf.MinLatency
 		m.MaxLatency = mf.MaxLatency
 		m.EnableShowInService = mf.EnableShowInService == "on"
+		m.Disabled = mf.Enabled != "on"
 		m.EnableTriggerTask = mf.EnableTriggerTask == "on"
 		m.RecoverTriggerTasksRaw = mf.RecoverTriggerTasksRaw
 		m.FailTriggerTasksRaw = mf.FailTriggerTasksRaw

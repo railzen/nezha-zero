@@ -337,13 +337,15 @@ func (ss *ServiceSentinel) loadMonitorHistory() {
 			monitors[i].NotificationTag = "default"
 			DB.Save(monitors[i])
 		}
-		task := *monitors[i]
-		// 通过cron定时将服务监控任务传递给任务调度管道
-		monitors[i].CronJobID, err = Cron.AddFunc(task.CronSpec(), func() {
-			ss.dispatchBus <- task
-		})
-		if err != nil {
-			panic(err)
+		if !monitors[i].Disabled {
+			task := *monitors[i]
+			// 通过cron定时将服务监控任务传递给任务调度管道
+			monitors[i].CronJobID, err = Cron.AddFunc(task.CronSpec(), func() {
+				ss.dispatchBus <- task
+			})
+			if err != nil {
+				panic(err)
+			}
 		}
 		ss.monitors[monitors[i].ID] = monitors[i]
 		ss.serviceCurrentStatusData[monitors[i].ID] = make([]*pb.TaskResult, _CurrentStatusSize)
@@ -389,16 +391,29 @@ func (ss *ServiceSentinel) OnMonitorUpdate(m model.Monitor) error {
 	defer ss.monitorsLock.Unlock()
 
 	var err error
-	// 写入新任务
-	m.CronJobID, err = Cron.AddFunc(m.CronSpec(), func() {
-		ss.dispatchBus <- m
-	})
-	if err != nil {
-		return err
+	if m.Disabled {
+		// 停用的服务不调度；清掉近期状态，重新启用时不会拿停用前的旧数据计算状态或报警
+		m.CronJobID = 0
+		delete(ss.serviceCurrentStatusIndex, m.ID)
+		ss.serviceCurrentStatusData[m.ID] = make([]*pb.TaskResult, _CurrentStatusSize)
+		delete(ss.lastStatus, m.ID)
+		delete(ss.serviceResponseDataStoreCurrentUp, m.ID)
+		delete(ss.serviceResponseDataStoreCurrentDown, m.ID)
+		delete(ss.serviceResponseDataStoreCurrentAvgDelay, m.ID)
+	} else {
+		// 写入新任务
+		m.CronJobID, err = Cron.AddFunc(m.CronSpec(), func() {
+			ss.dispatchBus <- m
+		})
+		if err != nil {
+			return err
+		}
 	}
 	if ss.monitors[m.ID] != nil {
-		// 停掉旧任务
-		Cron.Remove(ss.monitors[m.ID].CronJobID)
+		// 停掉旧任务（停用状态下 CronJobID 为 0，无需移除）
+		if ss.monitors[m.ID].CronJobID != 0 {
+			Cron.Remove(ss.monitors[m.ID].CronJobID)
+		}
 	} else {
 		// 新任务初始化数据
 		ss.monthlyStatus[m.ID] = &model.ServiceItemResponse{
@@ -526,6 +541,10 @@ func (ss *ServiceSentinel) worker() {
 
 		if monitorSnapshot.ID == 0 {
 			log.Printf("NEZHA>> 错误的服务监控上报 %+v", r)
+			continue
+		}
+		// 停用前已下发、停用后才回来的上报直接丢弃，不计入统计也不报警
+		if monitorSnapshot.Disabled {
 			continue
 		}
 

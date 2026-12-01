@@ -125,7 +125,7 @@ func (p *commonPage) service(c *gin.Context) {
 		var stats map[uint64]model.ServiceItemResponse
 		copier.Copy(&stats, singleton.ServiceSentinelShared.LoadStats())
 		for k, service := range stats {
-			if !service.Monitor.EnableShowInService {
+			if !service.Monitor.EnableShowInService || service.Monitor.Disabled {
 				delete(stats, k)
 			}
 		}
@@ -188,6 +188,7 @@ func serverIDsWithMonitorHistory() ([]uint64, error) {
 		  AND EXISTS (
 			  SELECT 1
 			  FROM monitor_histories AS mh
+			  JOIN monitors AS m ON m.id = mh.monitor_id AND m.disabled = 0
 			  WHERE mh.deleted_at IS NULL
 			    AND mh.server_id = s.id
 			  LIMIT 1

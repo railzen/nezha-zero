@@ -397,7 +397,7 @@ func (cv *compatV1) listServiceHistory(c *gin.Context) {
 		monitor := monitorIDMap[history.MonitorID]
 		server := singleton.ServerList[history.ServerID]
 		// monitor 或 server 已删除但历史记录仍引用时跳过，避免 nil 解引用
-		if monitor == nil || server == nil {
+		if monitor == nil || monitor.Disabled || server == nil {
 			continue
 		}
 		ret = append(ret, &model.V1ServiceInfos{

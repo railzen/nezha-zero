@@ -54,6 +54,8 @@ type Monitor struct {
 	Notify          bool
 	NotificationTag string // 当前服务监控所属的通知组
 	Cover           uint8
+	// Disabled 为 true 时不调度、不处理上报，前台也不展示；用反义字段使旧数据迁移后默认启用
+	Disabled bool `gorm:"default: false"`
 
 	EnableTriggerTask      bool     `gorm:"default: false"`
 	EnableShowInService    bool     `gorm:"default: false"`

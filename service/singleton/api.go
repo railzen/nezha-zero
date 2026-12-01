@@ -407,7 +407,7 @@ func (m *MonitorAPIService) GetMonitorHistories(query map[string]any) *MonitorIn
 		ServerLock.RLock()
 		defer ServerLock.RUnlock()
 		for _, history := range monitorHistories {
-			if ServiceSentinelShared.monitors[history.MonitorID] == nil || ServerList[history.ServerID] == nil {
+			if monitor := ServiceSentinelShared.monitors[history.MonitorID]; monitor == nil || monitor.Disabled || ServerList[history.ServerID] == nil {
 				continue
 			}
 			key := historyKey{monitorID: history.MonitorID, serverID: history.ServerID, createdAt: history.CreatedAt.UnixNano()}

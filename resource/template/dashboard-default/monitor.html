@@ -15,6 +15,7 @@
         <tr>
           <th>ID</th>
           <th>{{tr "Name"}}</th>
+          <th>{{tr "Enable"}}</th>
           <th>{{tr "Target"}}</th>
           <th>{{tr "Coverage"}}</th>
           <th>{{tr "SpecificServers"}}</th>
@@ -34,6 +35,7 @@
         <tr class="dashboard-mobile-detail-row">
           <td data-label="ID">{{$monitor.ID}}</td>
           <td data-label="{{tr "Name"}}">{{$monitor.Name}}</td>
+          <td data-label="{{tr "Enable"}}">{{if $monitor.Disabled}}{{tr "Disabled"}}{{else}}{{tr "Enabled"}}{{end}}</td>
           <td data-label="{{tr "Target"}}" class="dashboard-mobile-wide">{{$monitor.Target}}</td>
           <td data-label="{{tr "Coverage"}}">{{if eq $monitor.Cover 0}}{{tr "CoverAll"}}{{else}}{{tr "IgnoreAll"}}{{end}}</td>
           <td data-label="{{tr "SpecificServers"}}">{{$monitor.SkipServersRaw}}</td>

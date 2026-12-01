@@ -90,7 +90,7 @@ func (cv *compatV1) showService(c *gin.Context) {
 		// 先 LoadStats 再拿 AlertsLock，避免 Alerts→store→Server→Alerts 三锁环
 		sri := make(map[uint64]model.V1ServiceResponseItem)
 		for k, service := range singleton.ServiceSentinelShared.LoadStats() {
-			if !service.Monitor.EnableShowInService {
+			if !service.Monitor.EnableShowInService || service.Monitor.Disabled {
 				continue
 			}
 
