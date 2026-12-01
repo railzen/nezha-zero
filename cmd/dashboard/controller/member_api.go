@@ -794,7 +794,7 @@ type monitorForm struct {
 	LatencyNotify          string
 	EnableTriggerTask      string
 	EnableShowInService    string
-	Enabled                string
+	Enabled                *string
 	FailTriggerTasksRaw    string
 	RecoverTriggerTasksRaw string
 }
@@ -824,7 +824,9 @@ func (ma *memberAPI) addOrEditMonitor(c *gin.Context) {
 		m.MinLatency = mf.MinLatency
 		m.MaxLatency = mf.MaxLatency
 		m.EnableShowInService = mf.EnableShowInService == "on"
-		m.Disabled = mf.Enabled != "on"
+		if mf.Enabled != nil {
+			m.Disabled = *mf.Enabled != "on"
+		}
 		m.EnableTriggerTask = mf.EnableTriggerTask == "on"
 		m.RecoverTriggerTasksRaw = mf.RecoverTriggerTasksRaw
 		m.FailTriggerTasksRaw = mf.FailTriggerTasksRaw
@@ -843,6 +845,14 @@ func (ma *memberAPI) addOrEditMonitor(c *gin.Context) {
 	if err == nil {
 		if m.ID == 0 {
 			err = singleton.DB.Create(&m).Error
+		} else if mf.Enabled == nil {
+			// 旧客户端省略开关时，保留数据库中的值，并将其同步给调度器。
+			err = singleton.DB.Transaction(func(tx *gorm.DB) error {
+				if err := tx.Omit("Disabled").Save(&m).Error; err != nil {
+					return err
+				}
+				return tx.Model(&model.Monitor{}).Select("disabled").Where("id = ?", m.ID).Row().Scan(&m.Disabled)
+			})
 		} else {
 			err = singleton.DB.Save(&m).Error
 		}
