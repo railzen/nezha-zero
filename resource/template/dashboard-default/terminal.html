@@ -257,7 +257,7 @@
             cursorBlink: true,
         });
         const terminalServerID = '{{.ServerID}}';
-        // connecting：建立中；connected：已连接；disconnected：已断开，按回车重连
+        // connecting：建立中；connected：已连接；disconnected：已断开，按 R 重试
         let terminalState = 'connecting';
         let socket = null;
         let attachAddon = null;
@@ -281,8 +281,8 @@
             return new Date().toLocaleString('en-US', { hour12: false });
         }
 
-        // 断开提示后缀：Enter 用黄字高亮，之后恢复为红字
-        const RECONNECT_HINT = ' - Press \x1b[1;33mEnter\x1b[1;31m to reconnect, any other key to close';
+        // 断开提示后缀：R 用黄字高亮，之后恢复为红字
+        const RECONNECT_HINT = ' - Press \x1b[1;33mR\x1b[1;31m to retry, any other key to close';
 
         let closeWindowFailed = false;
         function closeTerminalWindow() {
@@ -295,10 +295,10 @@
             }, 300);
         }
 
-        // 已断开状态下的按键：回车重连，其他任意键关闭窗口
+        // 已断开状态下的按键：按 R 重试，其他按键关闭窗口
         function handleDisconnectedKey(key) {
             if (terminalState !== 'disconnected') return;
-            if (key === '\r' || key === '\n') {
+            if (key === 'r' || key === 'R') {
                 reconnectTerminal();
             } else {
                 closeTerminalWindow();
@@ -316,7 +316,8 @@
                 if (socket !== ws) return;
                 terminalState = 'connected';
                 if (isReconnect) {
-                    writeTerminalNotice('Reconnected (new session) - ' + terminalTimestamp(), '1;32');
+                    // 将重置排在旧输出之后、新会话输出之前，清空屏幕和滚动历史。
+                    term.write('\x1bc');
                 }
                 onResize()
             }
