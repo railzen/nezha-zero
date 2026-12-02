@@ -270,19 +270,28 @@
             return csrfMatch ? decodeURIComponent(csrfMatch[2]) : '';
         }
 
-        // 提示紧接在输出结束处：光标在行首时不再额外换行
-        function writeTerminalNotice(line, color) {
-            const prefix = term.buffer.active.cursorX === 0 ? '' : '\r\n';
-            term.write(prefix + '\x1b[' + (color || '1;31') + 'm' + line + '\x1b[0m\r\n');
+        const NOTICE_TEXT = '\x1b[38;2;255;255;255m';
+        const NOTICE_WARNING = '\x1b[38;2;238;155;152m';
+        const NOTICE_KEY = '\x1b[38;2;229;197;105m';
+
+        // 当前行有输出时先换行，再添加提示所需的空行。
+        function writeTerminalNotice(line, blankLines = 0) {
+            const buffer = term.buffer.active;
+            const currentLine = buffer.getLine(buffer.baseY + buffer.cursorY);
+            const needsNewline = buffer.cursorX !== 0 || currentLine?.translateToString(true);
+            const prefix = '\r\n'.repeat(blankLines + (needsNewline ? 1 : 0));
+            term.write(prefix + NOTICE_TEXT + line + '\x1b[0m\r\n');
             term.scrollToBottom();
         }
 
         function terminalTimestamp() {
-            return new Date().toLocaleString('en-US', { hour12: false });
+            return new Date().toLocaleTimeString('en-US', { hourCycle: 'h23' });
         }
 
-        // 断开提示后缀：R 用黄字高亮，之后恢复为红字
-        const RECONNECT_HINT = ' - Press \x1b[1;33mR\x1b[1;31m to retry, any other key to close';
+        function writeReconnectNotice(message, blankLines = 0) {
+            const hint = NOTICE_TEXT + 'Press ' + NOTICE_KEY + 'R' + NOTICE_TEXT + ' to reconnect. Any other key to close.';
+            writeTerminalNotice(message + '\r\n' + hint, blankLines);
+        }
 
         let closeWindowFailed = false;
         function closeTerminalWindow() {
@@ -291,7 +300,7 @@
             setTimeout(function () {
                 if (window.closed || closeWindowFailed) return;
                 closeWindowFailed = true;
-                writeTerminalNotice('Unable to close this window automatically, please close it manually' + RECONNECT_HINT);
+                writeReconnectNotice('Unable to close this window automatically, please close it manually');
             }, 300);
         }
 
@@ -325,7 +334,6 @@
             ws.onclose = () => {
                 if (socket !== ws) return;
                 const wasConnected = terminalState === 'connected';
-                terminalState = 'disconnected';
                 if (attachAddon) {
                     attachAddon.dispose();
                     attachAddon = null;
@@ -335,16 +343,19 @@
                 // 仅在确实处于备用屏（vim/top 等）时退出，否则 ?1049l 会把光标恢复到左上角
                 let resetSeq = '\x1b[0m\x1b[?1l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?1004l\x1b[?2004l\x1b[?25h';
                 if (term.buffer.active.type === 'alternate') resetSeq = '\x1b[?1049l' + resetSeq;
-                term.write(resetSeq);
-                writeTerminalNotice((wasConnected
-                    ? 'Session stopped - ' + terminalTimestamp()
-                    : 'Connection failed - check the WebSocket reverse proxy for /terminal/*') + RECONNECT_HINT);
+                term.write(resetSeq, () => {
+                    terminalState = 'disconnected';
+                    writeReconnectNotice(wasConnected
+                        ? NOTICE_WARNING + 'Session disconnected' + NOTICE_TEXT + '  ' + terminalTimestamp()
+                        : 'Connection failed - check the WebSocket reverse proxy for /terminal/*',
+                        wasConnected ? 2 : 0);
+                });
             }
         }
 
         async function reconnectTerminal() {
             terminalState = 'connecting';
-            writeTerminalNotice('Reconnecting...', '1;33');
+            writeTerminalNotice('Reconnecting...');
             let message = '';
             try {
                 // 复用原有 POST /terminal：成功时返回新的终端页，从中取出新会话 ID，页面本身不刷新
@@ -387,7 +398,7 @@
                 message = 'Reconnect failed: ' + error;
             }
             terminalState = 'disconnected';
-            writeTerminalNotice(message.replace(/[\x00-\x1f\x7f]/g, '') + RECONNECT_HINT);
+            writeReconnectNotice(message.replace(/[\x00-\x1f\x7f]/g, ''));
         }
 
         // 带 Ctrl/Cmd/Alt 的组合键（复制等）与粘贴不算"任意键"，避免复制断开前输出时误关窗口
