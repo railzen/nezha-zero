@@ -14,7 +14,7 @@
 
         {{if .IsAdminPage}}
             <a class='item wide-link{{if eq .MatchedPath "/server"}} active{{end}}' href="/server"><i class="server icon"></i> {{tr "Server"}}</a>
-            {{if .Conf.EnableSubscription}}<a class='item wide-link{{if eq .MatchedPath "/subscription"}} active{{end}}' href="/subscription"><i class="credit card outline icon"></i> {{tr "Subscription"}}</a>{{end}}
+            {{if .Conf.EnableSubscription}}<a class='item wide-link{{if eq .MatchedPath "/subscription"}} active{{end}}' href="/subscription"><i class="icon nb-subscription-icon"><svg viewBox="3 3.5 19 17" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4 6.5A2.5 2.5 0 0 1 6.5 4H18a1 1 0 0 1 0 2H6.5a.5.5 0 0 0 0 1H19a2 2 0 0 1 2 2v8a2.5 2.5 0 0 1-2.5 2.5h-12A2.5 2.5 0 0 1 4 17V6.5zm12.5 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></i> {{tr "Subscription"}}</a>{{end}}
             <a class='item wide-link{{if eq .MatchedPath "/monitor"}} active{{end}}' href="/monitor"><i class="rss icon"></i> {{tr "Services"}}</a>
             <a class='item wide-link{{if eq .MatchedPath "/cron"}} active{{end}}' href="/cron"><i class="clock icon"></i> {{tr "Task"}}</a>
             <a class='item wide-link{{if eq .MatchedPath "/notification"}} active{{end}}' href="/notification"><i class="bell icon"></i> {{tr "Notification"}}</a>
@@ -31,7 +31,7 @@
         <div class="left menu" id="menu-items">
             {{if .IsAdminPage}}
                 <a class='item{{if eq .MatchedPath "/server"}} active{{end}}' href="/server"><i class="server icon"></i> {{tr "Server"}}</a>
-                {{if .Conf.EnableSubscription}}<a class='item{{if eq .MatchedPath "/subscription"}} active{{end}}' href="/subscription"><i class="credit card outline icon"></i> {{tr "Subscription"}}</a>{{end}}
+                {{if .Conf.EnableSubscription}}<a class='item{{if eq .MatchedPath "/subscription"}} active{{end}}' href="/subscription"><i class="icon nb-subscription-icon"><svg viewBox="3 3.5 19 17" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4 6.5A2.5 2.5 0 0 1 6.5 4H18a1 1 0 0 1 0 2H6.5a.5.5 0 0 0 0 1H19a2 2 0 0 1 2 2v8a2.5 2.5 0 0 1-2.5 2.5h-12A2.5 2.5 0 0 1 4 17V6.5zm12.5 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></i> {{tr "Subscription"}}</a>{{end}}
                 <a class='item{{if eq .MatchedPath "/monitor"}} active{{end}}' href="/monitor"><i class="rss icon"></i> {{tr "Services"}}</a>
                 <a class='item{{if eq .MatchedPath "/cron"}} active{{end}}' href="/cron"><i class="clock icon"></i> {{tr "Task"}}</a>
                 <a class='item{{if eq .MatchedPath "/notification"}} active{{end}}' href="/notification"><i class="bell icon"></i> {{tr "Notification"}}</a>
@@ -87,6 +87,19 @@
 {{template "component/confirm" .}}
 
 <style>
+    .nb-menu i.nb-subscription-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        vertical-align: -0.14em;
+    }
+
+    .nb-menu i.nb-subscription-icon svg {
+        width: 1.18em;
+        height: 1.08em;
+        flex-shrink: 0;
+    }
+
     .nb-menu .right.menu > .item > .ui.dropdown > .menu {
         margin-top: 18px;
     }
@@ -222,6 +235,7 @@
 
         if (icon && currentIcon) {
             currentIcon.className = icon.className; // 完整复制 icon class
+            currentIcon.innerHTML = icon.innerHTML;
         }
 
         // 取文字（去掉 icon）
