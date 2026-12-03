@@ -87,6 +87,26 @@
             ]
         },
         mixins: [mixinsVue],
+        watch: {
+            showGroup(val) {
+                if (!this.servers || !this.servers.length) return;
+                if (val) {
+                    this.nodesTag = this.groupingData(this.handleNodes(this.servers), "Tag");
+                    this.nodesTag.forEach(group => {
+                        group.data.forEach(item => {
+                            const additionalData = this.additional[item.ID];
+                            if (additionalData) item.additional = additionalData;
+                        });
+                    });
+                } else {
+                    this.nodesNoTag = this.handleNodes(this.servers);
+                    this.nodesNoTag.forEach(item => {
+                        const additionalData = this.additional[item.ID];
+                        if (additionalData) item.additional = additionalData;
+                    });
+                }
+            }
+        },
         created() {
             this.servers = JSON.parse('{{.Servers}}').servers;
             this.additional = this.initAdditional(this.servers);
@@ -581,6 +601,7 @@
                             data.servers[i].live = data.now - lastActive <= 20 * 1000;
                         }
                     }
+                    this.servers = data.servers || [];
                     if(this.showGroup) {
                         this.nodesTag = this.groupingData(this.handleNodes(data.servers),"Tag");
                         this.nodesTag.forEach(group => {
