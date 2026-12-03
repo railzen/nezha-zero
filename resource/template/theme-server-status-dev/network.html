@@ -1,7 +1,10 @@
 {{define "theme-server-status-dev/network"}}
 {{template "theme-server-status-dev/header" .}}
 {{template "theme-server-status-dev/menu" .}}
-<div class="container-fluid content network-box">
+<div v-if="servers.length === 0" class="container-fluid content" style="min-height: .01%;overflow-x: auto;">
+    <p>No Valid Network Monitor Configuration Entries Found. Please Verify in the <a href="/monitor">Admin Panel</a>.</p>
+</div>
+<div v-else class="container-fluid content network-box">
     <div class="network-box-header btn-group">
         <div class="dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
             <i class="bi bi-list-ul"></i> {{tr "NetworkSpiterList"}} <i class="bi bi-chevron-compact-down"></i>
@@ -37,11 +40,11 @@
         },
         mixins: [mixinsVue],
         created() {
-            this.servers = JSON.parse('{{.Servers}}').servers;
-            this.showCharts(this.servers[0].ID);
+            this.servers = JSON.parse('{{.Servers}}').servers || [];
+            if (this.servers.length > 0) this.showCharts(this.servers[0].ID);
         },
         mounted() {
-            this.initSearch();            
+            if (this.servers.length > 0) this.initSearch();
         },
         methods: {
             showCharts(id) {
@@ -50,7 +53,7 @@
                 fetch(url)
                     .then(response => response.json())
                     .then(data => {
-                        if (data.result) { // 数据请求成功，更新数据并渲染图表
+                        if (data.result && data.result.length) { // 数据请求成功，更新数据并渲染图表
                             this.chartDataList[id] = data.result;
                             this.$nextTick(() => {
                                 this.renderCharts(id);
@@ -64,7 +67,7 @@
                     });
             },
             renderCharts(id, reload = false) {
-                if(!this.chartDataList[id]) return;
+                if(!this.chartDataList[id] || !this.chartDataList[id].length) return;
                 if(this.chart) this.disposeCharts(this.chart);
                 this.currentServerId = id;
                 this.nextServerId = this.getNextServerId(id);
