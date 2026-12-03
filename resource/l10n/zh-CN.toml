@@ -1237,7 +1237,7 @@ other = "删除订阅"
 other = "确认删除此订阅？"
 
 [SubscriptionStartDate]
-other = "订阅开始时间"
+other = "开始时间"
 
 [SubscriptionEndDate]
 other = "到期时间"

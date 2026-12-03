@@ -92,17 +92,18 @@
         }
         .sub-overview-grid {
             display: grid;
-            grid-template-columns: minmax(0, 300px);
-            gap: .5rem;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 10px;
         }
         .sub-overview-grid.has-upcoming {
-            grid-template-columns: minmax(0, 1.3fr) minmax(0, 3fr);
-            max-width: 1127px;
+            grid-template-columns: minmax(0, 1.25fr) minmax(0, 3fr);
         }
         .sub-upcoming-list {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: .5rem;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(0, 1fr);
+            gap: 10px;
+            min-width: 0;
         }
         .sub-tile {
             --sub-tile-accent: rgba(0, 0, 0, 0.15);
@@ -131,10 +132,10 @@
             --sub-tile-accent: #0338d6;
         }
         .sub-tile.is-warning {
-            --sub-tile-accent: #fed12c;
+            --sub-tile-accent: linear-gradient(#f7d038 0, #e5b818 100%);
         }
         .sub-tile.is-danger {
-            --sub-tile-accent: #ee1c25;
+            --sub-tile-accent: linear-gradient(#fd781d 0, #e5560a 100%);
         }
         .sub-tile-label,
         .sub-tile-meta {
@@ -195,12 +196,13 @@
             font-variant-numeric: tabular-nums;
         }
         .sub-table-box .table > thead > tr > th {
-            padding: 8px 10px;
+            padding: 5px;
             white-space: nowrap;
         }
         .sub-table-box .table > tbody > tr:not(.expandRow) > td {
-            padding: 8px 10px;
+            padding: 5px;
             vertical-align: middle;
+            white-space: nowrap;
         }
         .sub-table-box .table > tbody > tr.expandRow > td {
             padding: 0;
@@ -212,7 +214,10 @@
             background-image: linear-gradient(rgb(92, 184, 92) 0, rgb(68, 157, 68) 100%);
         }
         .node-cell.status .status-icon.sub-status-warning {
-            background-image: linear-gradient(rgb(240, 173, 78) 0, rgb(236, 151, 31) 100%);
+            background-image: linear-gradient(#f7d038 0, #e5b818 100%);
+        }
+        .node-cell.status .status-icon.sub-status-danger {
+            background-image: linear-gradient(#fd781d 0, #e5560a 100%);
         }
         .node-cell.status .status-icon.sub-status-gray {
             background-image: linear-gradient(#b5b5b5 0, #999999 100%);
@@ -221,10 +226,29 @@
             background-image: linear-gradient(rgba(77, 133, 58, 1) 0, rgba(54, 126, 54, 1) 100%);
         }
         body[theme="dark"] .node-cell.status .status-icon.sub-status-warning {
-            background-image: linear-gradient(#d89b2b 0, #c2851a 100%);
+            background-image: linear-gradient(#e0bc2e 0, #c9a318 100%);
+        }
+        body[theme="dark"] .node-cell.status .status-icon.sub-status-danger {
+            background-image: linear-gradient(#ed6b15 0, #ce4b09 100%);
         }
         body[theme="dark"] .node-cell.status .status-icon.sub-status-gray {
             background-image: linear-gradient(#6e737b 0, #555961 100%);
+        }
+        .sub-table-box .progress-online .progress-bar.sub-bar-warning {
+            background-image: linear-gradient(#f7d038 0, #e5b818 100%);
+        }
+        .sub-table-box .progress-online .progress-bar.sub-bar-danger {
+            background-image: linear-gradient(#fd781d 0, #e5560a 100%);
+        }
+        .sub-table-box .progress-offline .progress-bar.sub-bar-warning,
+        .sub-table-box .progress-offline .progress-bar.sub-bar-danger {
+            background-image: linear-gradient(rgb(128, 128, 128) 0, rgb(128, 128, 128) 100%);
+        }
+        body[theme="dark"] .sub-table-box .progress-online .progress-bar.sub-bar-warning {
+            background-image: linear-gradient(#e0bc2e 0, #c9a318 100%);
+        }
+        body[theme="dark"] .sub-table-box .progress-online .progress-bar.sub-bar-danger {
+            background-image: linear-gradient(#ed6b15 0, #ce4b09 100%);
         }
         .sub-group-dropdown {
             display: inline-block;
@@ -290,20 +314,16 @@
             opacity: 1;
             color: #0338d6;
         }
-        .sub-days-warning {
-            color: #d9822b !important;
+        .sub-tile-label.sub-days-warning {
+            color: #c49a0e !important;
             font-weight: 600;
         }
-        .sub-days-danger {
-            color: #ee1c25 !important;
+        .sub-tile-label.sub-days-danger {
+            color: #e5560a !important;
             font-weight: 600;
         }
         .sub-days-expired {
             color: #999 !important;
-        }
-        .sub-days-lifetime {
-            color: #21ba45 !important;
-            font-weight: 600;
         }
         .sub-days-disabled,
         .sub-price-disabled {
@@ -339,10 +359,10 @@
             --sub-tile-accent: #2f5fe2;
         }
         body[theme="dark"] .sub-tile.is-warning {
-            --sub-tile-accent: #fed12c;
+            --sub-tile-accent: linear-gradient(#e0bc2e 0, #c9a318 100%);
         }
         body[theme="dark"] .sub-tile.is-danger {
-            --sub-tile-accent: #ee1c25;
+            --sub-tile-accent: linear-gradient(#ed6b15 0, #ce4b09 100%);
         }
         body[theme="dark"] .sub-tile-label,
         body[theme="dark"] .sub-tile-meta {
@@ -360,12 +380,11 @@
         body[theme="dark"] .sub-name-link:hover {
             color: #2f5fe2;
         }
-        body[theme="dark"] .sub-days-warning,
         body[theme="dark"] .sub-tile-label.sub-days-warning {
-            color: #fed12c !important;
+            color: #e8c63a !important;
         }
         body[theme="dark"] .sub-tile-label.sub-days-danger {
-            color: #ee1c25 !important;
+            color: #f57c24 !important;
         }
         body[theme="dark"] .sub-group-dropdown .dropdown-menu {
             background-color: rgba(23, 26, 30, 1);
@@ -383,6 +402,7 @@
                 grid-template-columns: 1fr;
             }
             .sub-upcoming-list {
+                grid-auto-flow: row;
                 grid-template-columns: 1fr;
             }
         }

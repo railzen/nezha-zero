@@ -143,7 +143,15 @@
                                 </span>
                                 <span class="node-cell-expand">
                                     <span class="node-cell-expand-label">{{tr "Price"}}:</span>
-                                    <span>@#originalPriceText(row)#@</span>
+                                    <span>@#row.price || '-'#@</span>
+                                </span>
+                                <span class="node-cell-expand">
+                                    <span class="node-cell-expand-label">{{tr "Currency"}}:</span>
+                                    <span>@#row.currency || '-'#@</span>
+                                </span>
+                                <span class="node-cell-expand">
+                                    <span class="node-cell-expand-label">{{tr "PriceUnit"}}:</span>
+                                    <span>@#cycleText(row)#@</span>
                                 </span>
                                 <span class="node-cell-expand">
                                     <span class="node-cell-expand-label">{{tr "SubscriptionAutoRenewal"}}:</span>
@@ -404,19 +412,14 @@
                 if (row.lifetime) return this.i18n.lifetime;
                 return row.endDate || '-';
             },
-            originalPriceText(row) {
-                if (!row.price) return '-';
-                const base = row.price + (row.currency ? ' ' + row.currency : '');
-                const cycle = this.cycleText(row);
-                return cycle && cycle !== '-' ? (base + ' / ' + cycle) : base;
-            },
             autoRenewalText(row) {
                 return row.autoRenewal ? this.i18n.enable : this.i18n.disabled;
             },
             statusIconClass(row) {
                 if (!row.enabled) return 'sub-status-gray';
                 if (row.lifetime || !row.hasEndDate) return 'sub-status-good';
-                if (row.remainingDays < 0) return 'sub-status-gray';
+                if (row.remainingDays < 0) return 'offline';
+                if (row.remainingDays <= 3) return 'sub-status-danger';
                 if (row.remainingDays <= 7) return 'sub-status-warning';
                 return 'sub-status-good';
             },
@@ -504,10 +507,12 @@
                 }
 
                 let barClass = 'progress-bar progress-bar-success';
-                if (elapsed >= 90) {
+                if (row.remainingDays < 0) {
                     barClass = 'progress-bar progress-bar-danger';
-                } else if (elapsed >= 80) {
-                    barClass = 'progress-bar progress-bar-warning';
+                } else if (row.remainingDays <= 3) {
+                    barClass = 'progress-bar sub-bar-danger';
+                } else if (row.remainingDays <= 7) {
+                    barClass = 'progress-bar sub-bar-warning';
                 }
 
                 return {
@@ -518,11 +523,8 @@
             },
             remainingClass(row) {
                 if (!row.enabled) return 'sub-days-disabled';
-                if (row.lifetime) return 'sub-days-lifetime';
-                if (!row.hasEndDate) return '';
+                if (row.lifetime || !row.hasEndDate) return '';
                 if (row.remainingDays < 0) return 'sub-days-expired';
-                if (row.remainingDays <= 3) return 'sub-days-danger';
-                if (row.remainingDays <= 7) return 'sub-days-warning';
                 return '';
             },
             remainingText(row) {
