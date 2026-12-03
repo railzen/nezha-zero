@@ -16,6 +16,9 @@
         <nav id="navbar" class="navbar-collapse collapse">
             <ul class="nav navbar-nav">
                 <li :class="isMenuActive('index')"><a href="/"><i class="home icon"></i>{{tr "Home" }}</a></li>
+                {{if and .Admin .Conf.EnableSubscription}}
+                <li :class="isMenuActive('subscription')"><a href="/subscriptions"><svg class="icon" viewBox="3 3.5 19 17" fill="currentColor" style="width:1.25em;height:1.15em;vertical-align:-0.2em;margin-right:4px;"><path fill-rule="evenodd" d="M4 6.5A2.5 2.5 0 0 1 6.5 4H18a1 1 0 0 1 0 2H6.5a.5.5 0 0 0 0 1H19a2 2 0 0 1 2 2v8a2.5 2.5 0 0 1-2.5 2.5h-12A2.5 2.5 0 0 1 4 17V6.5zm12.5 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>{{tr "Subscription"}}</a></li>
+                {{end}}
                 <li :class="isMenuActive('service')"><a href="/service"><i class="rss icon"></i>{{tr "Services" }}</a></li>
                 <li :class="isMenuActive('network')"><a href="/network"><i class="bi bi-hdd-network icon"></i>{{tr "NetworkSpiter"}}</a></li>
                 {{ if not .Conf.DisableSwitchTemplateInFrontend }}

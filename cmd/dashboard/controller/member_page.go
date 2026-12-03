@@ -71,7 +71,7 @@ type subscriptionView struct {
 	Group          string
 	Manual         bool
 	Server         bool
-	ServerData     template.JS // 同步订阅复用服务器公开备注编辑器的原始数据
+	ServerData     template.JS `json:"-"` // 同步订阅复用服务器公开备注编辑器的原始数据
 	AutoRenewal    bool
 	Enabled        bool
 }
@@ -125,6 +125,14 @@ func (mp *memberPage) subscription(c *gin.Context) {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
+	c.HTML(http.StatusOK, "dashboard-"+singleton.Conf.Site.DashboardTheme+"/subscription", mygin.CommonEnvironment(c, gin.H{
+		"Title":         singleton.Localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: "SubscriptionManagement"}),
+		"Subscriptions": loadSubscriptionViews(),
+		"Currencies":    model.SortedCurrencies(),
+	}))
+}
+
+func loadSubscriptionViews() []subscriptionView {
 	now := time.Now()
 	rates, _, _ := singleton.CurrencyRateSnapshot()
 	// convertPrice 对单条订阅计算列表展示价格：
@@ -342,11 +350,7 @@ func (mp *memberPage) subscription(c *gin.Context) {
 			DisplayIndex:   item.DisplayIndex,
 		})
 	}
-	c.HTML(http.StatusOK, "dashboard-"+singleton.Conf.Site.DashboardTheme+"/subscription", mygin.CommonEnvironment(c, gin.H{
-		"Title":         singleton.Localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: "SubscriptionManagement"}),
-		"Subscriptions": rows,
-		"Currencies":    model.SortedCurrencies(),
-	}))
+	return rows
 }
 
 func subscriptionDateTime(value time.Time) string {

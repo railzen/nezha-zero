@@ -21,6 +21,7 @@ import (
 	"github.com/railzen/nezha-zero/pkg/utils"
 	"github.com/railzen/nezha-zero/pkg/websocketx"
 	"github.com/railzen/nezha-zero/proto"
+	"github.com/railzen/nezha-zero/resource"
 	"github.com/railzen/nezha-zero/service/rpc"
 	"github.com/railzen/nezha-zero/service/singleton"
 )
@@ -55,6 +56,7 @@ func (cp *commonPage) serve() {
 		AbortWhenFail: true,
 	}))
 	cr.GET("/", cp.home)
+	cr.GET("/subscriptions", cp.subscriptions)
 	cr.GET("/service", cp.service)
 	// TODO: 界面直接跳转使用该接口
 	cr.GET("/network/:id", cp.network)
@@ -113,6 +115,41 @@ func (p *commonPage) issueViewPassword(c *gin.Context) {
 	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(singleton.Conf.Site.CookieName+"-vp", hash, 60*60*24, "/", "", mygin.CookieSecure(c), true)
 	c.Redirect(http.StatusFound, mygin.SafeRedirectPath(c))
+}
+
+func (p *commonPage) subscriptions(c *gin.Context) {
+	if _, authorized := c.Get(model.CtxKeyAuthorizedUser); !authorized {
+		mygin.ShowErrorPage(c, mygin.ErrInfo{
+			Code:  http.StatusForbidden,
+			Title: "访问受限",
+			Msg:   singleton.Localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: "YouAreNotAuthorized"}),
+			Link:  "/login",
+			Btn:   singleton.Localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: "Login"}),
+		}, true)
+		return
+	}
+	if mygin.BlockIfNotSuperAdmin(c, true) {
+		return
+	}
+	if !singleton.Conf.EnableSubscription {
+		mygin.ShowErrorPage(c, mygin.ErrInfo{
+			Code:  http.StatusNotFound,
+			Title: "该页面不存在",
+			Msg:   "该页面内容可能已着陆火星",
+			Link:  "/",
+			Btn:   "返回首页",
+		}, true)
+		return
+	}
+	themeTemplate := mygin.GetPreferredTheme(c, "/subscription")
+	if !resource.IsTemplateFileExist("template/"+themeTemplate+".html") && !utils.IsFileExists("resource/template/"+themeTemplate+".html") {
+		c.Redirect(http.StatusFound, "/subscription")
+		return
+	}
+	c.HTML(http.StatusOK, themeTemplate, mygin.CommonEnvironment(c, gin.H{
+		"Title":         singleton.Localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: "Subscription"}),
+		"Subscriptions": loadSubscriptionViews(),
+	}))
 }
 
 func (p *commonPage) service(c *gin.Context) {

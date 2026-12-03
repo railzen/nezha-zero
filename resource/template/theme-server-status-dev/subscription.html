@@ -1,0 +1,538 @@
+{{define "theme-server-status-dev/subscription"}}
+{{template "theme-server-status-dev/header" .}}
+{{template "theme-server-status-dev/menu" .}}
+
+<div class="container-fluid sub-overview-container">
+    <div class="sub-overview-grid" :class="{ 'has-upcoming': upcomingRows.length > 0 }">
+        <article class="sub-tile sub-tile-cost">
+            <div class="sub-tile-label">{{tr "YearlySubscriptionCost"}}</div>
+            <div class="sub-tile-value" :class="costCountClass(yearlyCosts)">
+                <template v-if="yearlyCostEntries.length === 0">-</template>
+                <template v-else>
+                    <template v-for="(entry, idx) in yearlyCostEntries">
+                        <span v-if="idx > 0" :key="'ysep-' + entry.currency" class="sub-cost-sep"> · </span>
+                        <span :key="'yval-' + entry.currency" class="sub-cost-item">@#formatMoney(entry.amount)#@<span class="sub-cost-currency">@#entry.currency#@</span></span>
+                    </template>
+                </template>
+            </div>
+            <div class="sub-tile-meta" v-if="monthlyCostEntries.length > 0">
+                <span>@#monthlyPrefix#@</span>
+                <template v-for="(entry, idx) in monthlyCostEntries">
+                    <span v-if="idx > 0" :key="'msep-' + entry.currency" class="sub-cost-sep"> · </span>
+                    <span :key="'mval-' + entry.currency" class="sub-cost-item">@#formatMoney(entry.amount)#@<span class="sub-cost-currency">@#entry.currency#@</span></span>
+                </template>
+                <span>@#monthlySuffix#@</span>
+            </div>
+        </article>
+        <section class="sub-upcoming-list" v-if="upcomingRows.length > 0" aria-label="{{tr "UpcomingSubscriptions"}}">
+            <article class="sub-tile" v-for="item in upcomingRows" :key="'up-' + item._key" :class="dueTileClass(item.remainingDays)">
+                <div class="sub-tile-label" :class="dueLabelClass(item.remainingDays)">@#dueLabel(item.remainingDays)#@</div>
+                <div class="sub-tile-value sub-tile-name" :title="item.name">@#item.name#@</div>
+                <div class="sub-tile-meta">
+                    <time :datetime="item.endDate">@#item.endDate#@</time>
+                    <span class="sub-tile-price" v-if="formatTilePrice(item)">@#formatTilePrice(item)#@</span>
+                </div>
+            </article>
+        </section>
+    </div>
+</div>
+
+<div class="container-fluid content table-responsive sub-table-box">
+    <table class="table table-striped table-condensed table-hover">
+        <thead>
+            <tr>
+                <th class="node-cell status center">{{tr "Status"}}</th>
+                <th class="node-cell center">{{tr "Name"}}</th>
+                <th class="node-cell center">
+                    <div class="dropdown sub-group-dropdown" v-if="groups.length > 0">
+                        <a class="dropdown-toggle sub-group-trigger" :class="{ 'is-active': !!selectedGroup }" :title="selectedGroup || i18n.allSubscriptionGroups" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
+                            {{tr "SubscriptionGroup"}}
+                            <i class="angle down icon sub-sort-icon"></i>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a @click="selectedGroup = ''">
+                                    <span>{{tr "AllSubscriptionGroups"}}</span>
+                                    <i v-if="!selectedGroup" class="check icon"></i>
+                                </a>
+                            </li>
+                            <li v-for="g in groups" :key="g">
+                                <a @click="selectedGroup = g">
+                                    <span>@#g#@</span>
+                                    <i v-if="selectedGroup === g" class="check icon"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                    <span v-else>{{tr "SubscriptionGroup"}}</span>
+                </th>
+                <th class="node-cell center">{{tr "SubscriptionEndDate"}}</th>
+                <th class="node-cell center sub-sortable" :class="{ 'is-active': remainingSortActive }" title="{{tr "SortByRemainingDays"}}" @click="toggleRemainingSort">
+                    {{tr "RemainingDays"}}
+                    <i class="sort amount down icon sub-sort-icon"></i>
+                </th>
+                <th class="node-cell center" :class="{ 'sub-sortable': enableCurrencyConversion, 'is-active': priceSortState !== 0 }" :title="enableCurrencyConversion ? i18n.sortByPrice : ''" @click="togglePriceSort">
+                    @#priceColumnTitle#@
+                    <i v-if="enableCurrencyConversion" :class="(priceSortState === 1 ? 'sort amount up' : 'sort amount down') + ' icon sub-sort-icon'"></i>
+                </th>
+                <th class="node-cell center">{{tr "PriceUnit"}}</th>
+                <th class="node-cell center" v-if="hasNotes">{{tr "Note"}}</th>
+                <th class="node-cell remaining center">{{tr "Remaining"}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr v-if="displayedRows.length === 0">
+                <td :colspan="hasNotes ? 9 : 8" class="node-cell center" style="padding: 24px; opacity: 0.65;">-</td>
+            </tr>
+            <template v-for="(row, index) in displayedRows">
+                <tr :key="'row-' + row._key" data-toggle="collapse" :data-target="'#sub-detail-' + row._key" class="accordion-toggle" :class="index % 2 === 0 ? 'odd' : 'even'" aria-expanded="false">
+                    <td class="node-cell status center">
+                        <div class="status-container">
+                            <div class="status-icon" :class="statusIconClass(row)"></div>
+                        </div>
+                    </td>
+                    <td class="node-cell center">
+                        <span>@#row.name#@</span>
+                        <a v-if="row.link" :href="row.link" target="_blank" rel="noopener noreferrer" class="sub-name-link" title="{{tr "OpenLink"}}" @click.stop>
+                            <i class="external alternate icon"></i>
+                        </a>
+                    </td>
+                    <td class="node-cell center">@#row.group || '-'#@</td>
+                    <td class="node-cell center">@#row.endDate || '-'#@</td>
+                    <td class="node-cell center" :class="remainingClass(row)">@#remainingText(row)#@</td>
+                    <td class="node-cell center" :class="{ 'sub-price-disabled': !row.enabled }">
+                        <template v-if="row.displayAmount">
+                            <span>@#row.displayAmount + (row.displayUnit ? ' ' + row.displayUnit : '')#@</span>
+                            <span v-if="row.originalAmount" class="sub-original-price">(@#row.originalAmount + (row.originalUnit ? ' ' + row.originalUnit : '')#@)</span>
+                        </template>
+                        <template v-else-if="row.price">
+                            <span>@#row.price + (row.currency ? ' ' + row.currency : '')#@</span>
+                        </template>
+                        <template v-else>-</template>
+                        <i v-if="row.costReason" class="exclamation circle icon" style="margin-left:4px;opacity:.75;" :title="costReasonText(row.costReason)"></i>
+                    </td>
+                    <td class="node-cell center">@#cycleText(row)#@</td>
+                    <td class="node-cell center sub-note-cell" v-if="hasNotes" :title="row.note || ''">@#row.note || '-'#@</td>
+                    <td class="node-cell remaining">
+                        <div :class="['progress', row.enabled ? 'progress-online' : 'progress-offline']">
+                            <template v-if="remainingBar(row)">
+                                <div :style="remainingBar(row).style" :class="row.lifetime ? '' : remainingBar(row).barClass"></div>
+                                <div class="additional">
+                                    <small v-if="row.lifetime">{{tr "Lifetime"}}</small>
+                                    <small v-else-if="row.remainingDays < 0">{{tr "Expired"}}</small>
+                                    <small v-else>
+                                        <span class="node-cell-remaining-days">@#row.remainingDays#@{{tr "Days"}}</span>
+                                        <span class="node-cell-remaining-percent">@#remainingBar(row).remainingPercent#@%</span>
+                                    </small>
+                                </div>
+                            </template>
+                        </div>
+                    </td>
+                </tr>
+                <tr :key="'exp-' + row._key" class="expandRow" :class="index % 2 === 0 ? 'odd' : 'even'">
+                    <td :colspan="hasNotes ? 9 : 8">
+                        <div class="accordian-body collapse" :id="'sub-detail-' + row._key">
+                            <div class="node-detail-list" style="display: flex; justify-content: center; flex-direction: column;">
+                                <span class="node-cell-expand">
+                                    <span class="node-cell-expand-label">{{tr "SubscriptionStartDate"}}:</span>
+                                    <span>@#startDateText(row)#@</span>
+                                </span>
+                                <span class="node-cell-expand">
+                                    <span class="node-cell-expand-label">{{tr "SubscriptionEndDate"}}:</span>
+                                    <span>@#endDateDetailText(row)#@</span>
+                                </span>
+                                <span class="node-cell-expand">
+                                    <span class="node-cell-expand-label">{{tr "Price"}}:</span>
+                                    <span>@#originalPriceText(row)#@</span>
+                                </span>
+                                <span class="node-cell-expand">
+                                    <span class="node-cell-expand-label">{{tr "SubscriptionAutoRenewal"}}:</span>
+                                    <span>@#autoRenewalText(row)#@</span>
+                                </span>
+                                <span class="node-cell-expand" v-if="row.link">
+                                    <span class="node-cell-expand-label">{{tr "Link"}}:</span>
+                                    <a :href="row.link" target="_blank" rel="noopener noreferrer">@#row.link#@</a>
+                                </span>
+                                <span class="node-cell-expand" v-if="row.note">
+                                    <span class="node-cell-expand-label">{{tr "Note"}}:</span>
+                                    <span>@#row.note#@</span>
+                                </span>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            </template>
+        </tbody>
+    </table>
+</div>
+
+{{template "theme-server-status-dev/footer" .}}
+<script>
+    new Vue({
+        el: '#app',
+        delimiters: ['@#', '#@'],
+        data: {
+            page: 'subscription',
+            defaultTemplate: {{.Conf.Site.Theme}},
+            templates: {{.Themes}},
+            rows: [],
+            showMonthlyPrice: {{.Conf.ShowMonthlyPrice}},
+            enableCurrencyConversion: {{.Conf.EnableCurrencyConversion}},
+            selectedGroup: '',
+            remainingSortActive: false,
+            priceSortState: 0,
+            i18n: {
+                allSubscriptionGroups: {{tr "AllSubscriptionGroups"}},
+                sortByPrice: {{tr "SortByPrice"}},
+                price: {{tr "Price"}},
+                priceMonthly: {{tr "PriceMonthly"}},
+                lifetime: {{tr "Lifetime"}},
+                expired: {{tr "Expired"}},
+                enable: {{tr "Enable"}},
+                disabled: {{tr "Disabled"}},
+                dueToday: {{tr "SubscriptionDueToday"}},
+                dueInDayOne: {{tr "SubscriptionDueInDays" (toValMap "__DAYS__") 1}},
+                dueInDaysOther: {{tr "SubscriptionDueInDays" (toValMap "__DAYS__") 2}},
+                monthlyEquivalent: {{tr "SubscriptionMonthlyEquivalent" (toValMap "__AMOUNT__")}},
+                costReasons: {
+                    SubscriptionCostInvalidPrice: {{tr "SubscriptionCostInvalidPrice"}},
+                    SubscriptionCostMissingCurrency: {{tr "SubscriptionCostMissingCurrency"}},
+                    SubscriptionCostMissingCycle: {{tr "SubscriptionCostMissingCycle"}},
+                    SubscriptionCostInvalidCycle: {{tr "SubscriptionCostInvalidCycle"}},
+                    SubscriptionCostMissingRate: {{tr "SubscriptionCostMissingRate"}}
+                }
+            }
+        },
+        mixins: [mixinsVue],
+        created() {
+            const raw = {{.Subscriptions}} || [];
+            this.rows = raw.map((row, index) => ({
+                id: row.ID,
+                name: row.Name,
+                group: row.Group,
+                startDate: row.StartDate,
+                endDate: row.EndDate,
+                remainingDays: row.RemainingDays,
+                hasEndDate: row.HasEndDate,
+                lifetime: row.Lifetime,
+                enabled: row.Enabled,
+                manual: row.Manual,
+                server: row.Server,
+                link: row.Link,
+                note: row.Note,
+                displayIndex: row.DisplayIndex,
+                displayAmount: row.DisplayAmount,
+                displayUnit: row.DisplayUnit,
+                originalAmount: row.OriginalAmount,
+                originalUnit: row.OriginalUnit,
+                price: row.Price,
+                currency: row.Currency,
+                priceUnit: row.PriceUnit,
+                priceUnitLabel: row.PriceUnitLabel,
+                hasCost: row.HasCost,
+                monthlyCost: row.MonthlyCost,
+                yearlyCost: row.YearlyCost,
+                costCurrency: row.CostCurrency,
+                costReason: row.CostReason,
+                autoRenewal: row.AutoRenewal,
+                _index: index,
+                _key: (row.Server ? 's-' : 'm-') + row.ID + '-' + index
+            }));
+        },
+        computed: {
+            priceColumnTitle() {
+                return this.showMonthlyPrice ? this.i18n.priceMonthly : this.i18n.price;
+            },
+            hasNotes() {
+                return this.rows.some(row => !!row.note);
+            },
+            groups() {
+                const set = new Set();
+                this.rows.forEach(row => {
+                    if (row.group) set.add(row.group);
+                });
+                return Array.from(set).sort((a, b) => a.localeCompare(b));
+            },
+            filteredRows() {
+                if (!this.selectedGroup) return this.rows;
+                return this.rows.filter(row => (row.group || '') === this.selectedGroup);
+            },
+            displayedRows() {
+                const list = this.filteredRows.slice();
+                if (this.remainingSortActive) {
+                    return list.sort((a, b) => {
+                        const ak = this.remainingSortKey(a);
+                        const bk = this.remainingSortKey(b);
+                        if (ak[0] !== bk[0]) return ak[0] - bk[0];
+                        if (ak[0] === 0 && ak[1] !== bk[1]) return ak[1] - bk[1];
+                        return a._index - b._index;
+                    });
+                }
+                if (this.enableCurrencyConversion && this.priceSortState !== 0) {
+                    const dir = this.priceSortState === 1 ? 1 : -1;
+                    return list.sort((a, b) => {
+                        const ak = this.priceSortKey(a);
+                        const bk = this.priceSortKey(b);
+                        if (ak[0] !== bk[0]) return ak[0] - bk[0];
+                        if (ak[1] !== bk[1]) return (ak[1] - bk[1]) * dir;
+                        return a._index - b._index;
+                    });
+                }
+                return list;
+            },
+            yearlyCosts() {
+                const costs = {};
+                this.filteredRows.forEach(row => {
+                    if (row.enabled && row.hasCost && row.costCurrency) {
+                        costs[row.costCurrency] = (costs[row.costCurrency] || 0) + (parseFloat(row.yearlyCost) || 0);
+                    }
+                });
+                return costs;
+            },
+            monthlyCosts() {
+                const costs = {};
+                this.filteredRows.forEach(row => {
+                    if (row.enabled && row.hasCost && row.costCurrency) {
+                        costs[row.costCurrency] = (costs[row.costCurrency] || 0) + (parseFloat(row.monthlyCost) || 0);
+                    }
+                });
+                return costs;
+            },
+            yearlyCostEntries() {
+                return Object.keys(this.yearlyCosts).sort().map(currency => ({
+                    currency,
+                    amount: this.yearlyCosts[currency]
+                }));
+            },
+            monthlyCostEntries() {
+                return Object.keys(this.monthlyCosts).sort().map(currency => ({
+                    currency,
+                    amount: this.monthlyCosts[currency]
+                }));
+            },
+            monthlyFormatParts() {
+                const tpl = this.i18n.monthlyEquivalent || '__AMOUNT__';
+                const parts = tpl.split('__AMOUNT__');
+                return [parts[0] || '', parts[1] || ''];
+            },
+            monthlyPrefix() {
+                return this.monthlyFormatParts[0];
+            },
+            monthlySuffix() {
+                return this.monthlyFormatParts[1];
+            },
+            upcomingRows() {
+                return this.filteredRows
+                    .filter(row => this.remainingSortKey(row)[0] === 0)
+                    .sort((a, b) => {
+                        const d = String(a.endDate || '').localeCompare(String(b.endDate || ''));
+                        return d || (a._index - b._index);
+                    })
+                    .slice(0, 3);
+            }
+        },
+        methods: {
+            remainingSortKey(row) {
+                const remaining = parseInt(row.remainingDays, 10) || 0;
+                if (!row.enabled) return [4, 0];
+                if (row.lifetime) return [3, 0];
+                if (row.hasEndDate && remaining >= 0) return [0, remaining];
+                if (row.hasEndDate && remaining < 0) return [1, 0];
+                return [2, 0];
+            },
+            priceSortKey(row) {
+                const amount = parseFloat(String(row.displayAmount || '').replace(/,/g, ''));
+                if (isNaN(amount)) return [2, 0];
+                return [row.enabled ? 0 : 1, amount];
+            },
+            toggleRemainingSort() {
+                this.remainingSortActive = !this.remainingSortActive;
+                if (this.remainingSortActive) this.priceSortState = 0;
+            },
+            togglePriceSort() {
+                if (!this.enableCurrencyConversion) return;
+                this.priceSortState = (this.priceSortState + 1) % 3;
+                if (this.priceSortState !== 0) this.remainingSortActive = false;
+            },
+            formatMoney(amount) {
+                return Number(amount || 0).toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            },
+            costCountClass(costs) {
+                const len = Object.keys(costs || {}).length;
+                if (len > 2) return 'is-many';
+                if (len === 2) return 'is-two';
+                return '';
+            },
+            dueLabel(days) {
+                const n = parseInt(days, 10) || 0;
+                if (n === 0) return this.i18n.dueToday;
+                const tpl = n === 1 ? this.i18n.dueInDayOne : this.i18n.dueInDaysOther;
+                return tpl.replace('__DAYS__', String(n));
+            },
+            dueLevel(days) {
+                const n = parseInt(days, 10) || 0;
+                if (n <= 3) return 'danger';
+                if (n <= 7) return 'warning';
+                return '';
+            },
+            dueTileClass(days) {
+                const level = this.dueLevel(days);
+                return level ? ('is-' + level) : '';
+            },
+            dueLabelClass(days) {
+                const level = this.dueLevel(days);
+                return level ? ('sub-days-' + level) : '';
+            },
+            formatTilePrice(row) {
+                const match = String(row.price || '').match(/[-+]?\d[\d.,]*/);
+                if (!match) return '';
+                return match[0] + (row.currency ? ' ' + row.currency : '');
+            },
+            costReasonText(code) {
+                return this.i18n.costReasons[code] || code;
+            },
+            cycleText(row) {
+                return row.priceUnitLabel || '-';
+            },
+            startDateText(row) {
+                return row.startDate || '-';
+            },
+            endDateDetailText(row) {
+                if (row.lifetime) return this.i18n.lifetime;
+                return row.endDate || '-';
+            },
+            originalPriceText(row) {
+                if (!row.price) return '-';
+                const base = row.price + (row.currency ? ' ' + row.currency : '');
+                const cycle = this.cycleText(row);
+                return cycle && cycle !== '-' ? (base + ' / ' + cycle) : base;
+            },
+            autoRenewalText(row) {
+                return row.autoRenewal ? this.i18n.enable : this.i18n.disabled;
+            },
+            statusIconClass(row) {
+                if (!row.enabled) return 'sub-status-gray';
+                if (row.lifetime || !row.hasEndDate) return 'sub-status-good';
+                if (row.remainingDays < 0) return 'sub-status-gray';
+                if (row.remainingDays <= 7) return 'sub-status-warning';
+                return 'sub-status-good';
+            },
+            cycleMonths(row) {
+                switch (String(row.priceUnit || '').trim().toLowerCase()) {
+                    case '月':
+                    case 'mo':
+                    case 'month':
+                    case 'monthly':
+                    case 'm':
+                        return 1;
+                    case '季':
+                    case '季度':
+                    case 'quarterly':
+                    case 'q':
+                        return 3;
+                    case '半':
+                    case '半年':
+                    case 'half':
+                    case 'semi-annually':
+                    case 'h':
+                        return 6;
+                    case '年':
+                    case 'yr':
+                    case 'year':
+                    case 'annually':
+                    case 'y':
+                        return 12;
+                    case '两年':
+                    case '2 years':
+                    case '2-year':
+                    case 'biennially':
+                        return 24;
+                    case '三年':
+                    case '3 years':
+                    case '3-year':
+                    case 'triennially':
+                        return 36;
+                    case '五年':
+                    case '5 years':
+                    case '5-year':
+                        return 60;
+                    default:
+                        return 0;
+                }
+            },
+            parseDateOnly(value) {
+                if (!value || typeof value !== 'string') return null;
+                const match = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (!match) return null;
+                const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+                return isNaN(d.getTime()) ? null : d;
+            },
+            remainingBar(row) {
+                if (!row) return null;
+                if (row.lifetime) {
+                    return {
+                        barClass: '',
+                        style: 'width: 100%',
+                        remainingPercent: '100.00'
+                    };
+                }
+                if (!row.hasEndDate || !row.endDate) return null;
+                const end = this.parseDateOnly(row.endDate);
+                if (!end) return null;
+
+                let start = this.parseDateOnly(row.startDate);
+                if (!start || start >= end) {
+                    const months = this.cycleMonths(row);
+                    if (months > 0) {
+                        start = new Date(end.getFullYear(), end.getMonth() - months, end.getDate());
+                    }
+                }
+
+                let elapsed = 0;
+                const now = new Date();
+                if (row.remainingDays < 0 || now >= end) {
+                    elapsed = 100;
+                } else if (start && start < end) {
+                    if (now <= start) {
+                        elapsed = 0;
+                    } else {
+                        elapsed = Math.min(Math.max(((now - start) / (end - start)) * 100, 0), 100);
+                    }
+                }
+
+                let barClass = 'progress-bar progress-bar-success';
+                if (elapsed >= 90) {
+                    barClass = 'progress-bar progress-bar-danger';
+                } else if (elapsed >= 80) {
+                    barClass = 'progress-bar progress-bar-warning';
+                }
+
+                return {
+                    barClass,
+                    style: `width: ${Math.min(parseInt(elapsed, 10) + 1, 100)}%`,
+                    remainingPercent: (100 - elapsed).toFixed(2)
+                };
+            },
+            remainingClass(row) {
+                if (!row.enabled) return 'sub-days-disabled';
+                if (row.lifetime) return 'sub-days-lifetime';
+                if (!row.hasEndDate) return '';
+                if (row.remainingDays < 0) return 'sub-days-expired';
+                if (row.remainingDays <= 3) return 'sub-days-danger';
+                if (row.remainingDays <= 7) return 'sub-days-warning';
+                return '';
+            },
+            remainingText(row) {
+                if (!row.enabled) return this.i18n.disabled;
+                if (row.lifetime) return this.i18n.lifetime;
+                if (!row.hasEndDate) return '-';
+                if (row.remainingDays < 0) return this.i18n.expired;
+                return String(row.remainingDays);
+            }
+        }
+    });
+</script>
+{{end}}
