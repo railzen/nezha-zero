@@ -91,12 +91,7 @@
                             <div class="status-icon" :class="statusIconClass(row)"></div>
                         </div>
                     </td>
-                    <td class="node-cell center">
-                        <span>@#row.name#@</span>
-                        <a v-if="row.link" :href="row.link" target="_blank" rel="noopener noreferrer" class="sub-name-link" title="{{tr "OpenLink"}}" @click.stop>
-                            <i class="external alternate icon"></i>
-                        </a>
-                    </td>
+                    <td class="node-cell center">@#row.name#@</td>
                     <td class="node-cell center">@#row.group || '-'#@</td>
                     <td class="node-cell center">@#row.endDate || '-'#@</td>
                     <td class="node-cell center" :class="remainingClass(row)">@#remainingText(row)#@</td>
