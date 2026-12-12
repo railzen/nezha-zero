@@ -991,31 +991,6 @@ function issueNewApiToken(apiToken) {
   showFormModal(".api.modal", "#apiForm", "/api/token", null, showIssuedApiToken);
 }
 
-// 用通行密钥代替动态验证码签发 API Token：断言写入隐藏字段后触发确认，
-// 表单在点击确认时同步读取，随后立即清空（断言只能使用一次）
-function issueNewApiTokenWithPasskey(button) {
-  const $btn = $(button);
-  const modal = $(".api.modal");
-  const field = modal.find("input[name=PasskeyAssertion]");
-  if ($btn.hasClass("loading")) return;
-  modal.find("form").children(".message").remove();
-  $btn.addClass("loading");
-  nzPasskey.verify()
-    .then(function (assertion) {
-      field.val(assertion);
-      modal.find(".nezha-primary-btn.button").trigger("click");
-    })
-    .catch(function (err) {
-      modal.find("form").append(
-        $('<div class="ui negative message"></div>').text(nzPasskey.errorMessage(err))
-      );
-    })
-    .finally(function () {
-      field.val("");
-      $btn.removeClass("loading");
-    });
-}
-
 function showIssuedApiToken(resp) {
   const token = resp && resp.result ? resp.result.token : "";
   if (!token) {

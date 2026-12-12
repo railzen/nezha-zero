@@ -533,12 +533,6 @@
                 <input type="text" id="twoFactorPasswordCode" placeholder="{{tr "TwoFactorCodePlaceholder"}}" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6">
             </div>
         </div>
-        {{if .PasskeyEnabled}}
-        <div id="twoFactorPasswordPasskeySection">
-            <div class="ui horizontal divider">{{tr "PasskeyOr"}}</div>
-            <button type="button" class="ui fluid button nezha-passkey-btn" id="twoFactorPasswordPasskeyBtn"><i class="key icon"></i>{{tr "PasskeyVerify"}}</button>
-        </div>
-        {{end}}
     </div>
     <div class="actions">
         <div class="ui cancel button">{{tr "Cancel"}}</div>
@@ -619,10 +613,6 @@
                 <input type="text" id="passkeyDeleteCode" placeholder="{{tr "TwoFactorCodePlaceholder"}}" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6">
             </div>
         </div>
-        {{if .PasskeyEnabled}}
-        <div class="ui horizontal divider">{{tr "PasskeyOr"}}</div>
-        <button type="button" class="ui fluid button nezha-passkey-btn" id="passkeyDeletePasskeyBtn"><i class="key icon"></i>{{tr "PasskeyVerify"}}</button>
-        {{end}}
         {{end}}
     </div>
     <div class="actions">
@@ -721,13 +711,10 @@
         }
     });
 
-    function submitSettings(twoFactorCode, passkeyAssertion) {
+    function submitSettings(twoFactorCode) {
         const data = $('#settingForm').serializeArray();
         if (twoFactorCode) {
             data.push({ name: 'TwoFactorCode', value: twoFactorCode });
-        }
-        if (passkeyAssertion) {
-            data.push({ name: 'PasskeyAssertion', value: passkeyAssertion });
         }
         $.post('/api/setting', $.param(data))
             .then((resp) => {
@@ -796,8 +783,6 @@
                 $('#twoFactorPasswordHeader').text('{{tr "TwoFactorLoginTitle"}}');
                 $('#twoFactorPasswordPrompt').text('{{tr "TwoFactorSensitiveChangePrompt"}}');
             }
-            // 修改管理员密码只能使用动态验证码，隐藏通行密钥验证入口
-            $('#twoFactorPasswordPasskeySection').toggle(!passwordWillChange);
             $('#twoFactorPasswordCode').val('');
             twoFactorPasswordModal.modal('show');
             return false;
@@ -1068,13 +1053,6 @@
         return Promise.resolve({ code: code });
     }
 
-    // 通行密钥二次验证（代替动态验证码）：返回 {passkey}
-    function passkeySecondFactor() {
-        return nzPasskey.verify().then(function (assertion) {
-            return { passkey: assertion };
-        });
-    }
-
     // 防止重复点击：按钮处于 loading 时忽略，task 结束后恢复
     function withLoading($btn, task) {
         if ($btn.hasClass('loading')) {
@@ -1092,15 +1070,6 @@
 
     $('#passkeyAddCode, #passkeyDeleteCode').on('input', function () {
         this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);
-    });
-
-    // 修改安全敏感设置（非修改密码）：用通行密钥代替动态验证码
-    $('#twoFactorPasswordPasskeyBtn').on('click', function () {
-        withLoading($(this), function () {
-            return nzPasskey.verify().then(function (assertion) {
-                submitSettings('', assertion);
-            });
-        });
     });
 
     // 与 TOTP 一致：设置页只放入口按钮，列表、添加、删除都在弹窗内完成
@@ -1142,20 +1111,19 @@
         passkeyAddModal.modal('show');
     });
 
-    // secondFactor 返回本次添加使用的二次验证（只能是动态验证码，不能用已有通行密钥）
-    async function addPasskey(secondFactor) {
+    async function addPasskey() {
         const pending = pendingPasskeyCreation;
         pendingPasskeyCreation = null;
         let options = pending && performance.now() < pending.expiresAt ? pending.options : null;
         let expiresAt = options ? pending.expiresAt : 0;
         if (!options) {
-            // 已开启密码登录时必须输入当前密码；先于二次验证检查，避免密码漏填时白白调起一次通行密钥验证
+            // 已开启密码登录时必须输入当前密码
             const password = $('#passkeyAddPassword').val() || '';
             if (passkeyPasswordRequired && !password) {
                 $('#passkeyAddPassword').focus();
                 throw new Error('{{tr "PasskeyPasswordPlaceholder"}}');
             }
-            const factor = await secondFactor();
+            const factor = await codeSecondFactor($('#passkeyAddCode').val());
             const requestedAt = performance.now();
             options = nzPasskey.unwrap(await nzPasskey.postJSON('/api/passkey', Object.assign({
                 operation: 'register-options',
@@ -1195,11 +1163,7 @@
     }
 
     $('#passkeyAddConfirmBtn').on('click', function () {
-        withLoading($(this), function () {
-            return addPasskey(function () {
-                return codeSecondFactor($('#passkeyAddCode').val());
-            });
-        });
+        withLoading($(this), addPasskey);
     });
     $('#passkeyAddName, #passkeyAddPassword, #passkeyAddCode').on('keydown', function (e) {
         if (e.key === 'Enter') {
@@ -1224,10 +1188,9 @@
         passkeyDeleteModal.modal('show');
     });
 
-    // secondFactor 返回本次删除使用的二次验证（动态验证码或通行密钥）
-    function deletePasskey(secondFactor) {
+    function deletePasskey() {
         const id = deletingPasskeyID;
-        return secondFactor()
+        return codeSecondFactor($('#passkeyDeleteCode').val())
             .then((factor) => nzPasskey.postJSON('/api/passkey', Object.assign({ operation: 'delete', id: id }, factor)))
             .then((resp) => {
                 if (resp.code != 200) {
@@ -1251,16 +1214,7 @@
     }
 
     $('#passkeyDeleteConfirmBtn').on('click', function () {
-        withLoading($(this), function () {
-            return deletePasskey(function () {
-                return codeSecondFactor($('#passkeyDeleteCode').val());
-            });
-        });
-    });
-    $('#passkeyDeletePasskeyBtn').on('click', function () {
-        withLoading($(this), function () {
-            return deletePasskey(passkeySecondFactor);
-        });
+        withLoading($(this), deletePasskey);
     });
 
     $('input[name=Admin]').popup({

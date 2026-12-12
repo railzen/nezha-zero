@@ -1407,9 +1407,6 @@ other = "Sign in with a passkey"
 [PasskeyVerify]
 other = "Verify with a passkey"
 
-[PasskeyVerifyAndSubmit]
-other = "Verify with a passkey and confirm"
-
 [PasskeyOr]
 other = "or"
 
@@ -1432,7 +1429,7 @@ other = "Enter the current administrator password"
 other = "No passkeys yet"
 
 [PasskeyHint]
-other = "When two-factor authentication is on, a passkey can replace the authenticator code; when password sign-in is enabled, it can also be used to sign in without a password. A passkey is bound to the domain it was added on and requires HTTPS."
+other = "When password sign-in is enabled, you can sign in with a passkey without entering your password. With two-factor authentication enabled, you can also use a passkey to authorize sensitive operations for 30 minutes. Actions that require verification each time still require an authenticator code. Passkeys are bound to the domain where you added them and require HTTPS."
 
 [PasskeyOtherDomain]
 other = "other domain"

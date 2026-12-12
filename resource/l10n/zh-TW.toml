@@ -1405,9 +1405,6 @@ other = "使用通行金鑰登入"
 [PasskeyVerify]
 other = "使用通行金鑰驗證"
 
-[PasskeyVerifyAndSubmit]
-other = "使用通行金鑰驗證並確認"
-
 [PasskeyOr]
 other = "或"
 
@@ -1430,7 +1427,7 @@ other = "請輸入目前的管理員密碼"
 other = "尚未新增通行金鑰"
 
 [PasskeyHint]
-other = "開啟雙重驗證後，通行金鑰可代替動態驗證碼完成驗證；開啟密碼登入時，還可用於免密碼登入。通行金鑰與新增時存取的網域綁定，需透過 HTTPS 網域存取。"
+other = "開啟密碼登入後，可使用通行金鑰免密碼登入。開啟雙重驗證後，通行金鑰可用於取得 30 分鐘的敏感操作授權。需要逐次驗證的操作仍須輸入動態驗證碼。通行金鑰與新增時存取的網域綁定，需透過 HTTPS 網域存取。"
 
 [PasskeyOtherDomain]
 other = "其他網域"

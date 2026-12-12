@@ -1405,9 +1405,6 @@ other = "使用通行密钥登录"
 [PasskeyVerify]
 other = "使用通行密钥验证"
 
-[PasskeyVerifyAndSubmit]
-other = "使用通行密钥验证并确认"
-
 [PasskeyOr]
 other = "或"
 
@@ -1430,7 +1427,7 @@ other = "请输入当前管理员密码"
 other = "尚未添加通行密钥"
 
 [PasskeyHint]
-other = "开启双重验证后，通行密钥可代替动态验证码完成验证；开启密码登录时，还可用于免密码登录。通行密钥与添加时访问的域名绑定，需通过 HTTPS 域名访问。"
+other = "开启密码登录后，可使用通行密钥免密码登录。开启双重验证后，通行密钥可用于获取 30 分钟的敏感操作授权。需要逐次验证的操作仍须输入动态验证码。通行密钥与添加时访问的域名绑定，需通过 HTTPS 域名访问。"
 
 [PasskeyOtherDomain]
 other = "其他域名"

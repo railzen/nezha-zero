@@ -118,9 +118,8 @@ func (ma *memberAPI) getToken(c *gin.Context) {
 }
 
 type TokenForm struct {
-	Note             string
-	TwoFactorCode    string
-	PasskeyAssertion string
+	Note          string
+	TwoFactorCode string
 }
 
 // issueNewToken 生成新的 token
@@ -145,7 +144,7 @@ func (ma *memberAPI) issueNewToken(c *gin.Context) {
 			})
 			return
 		}
-		if message := verifySessionSecondFactor(c, tf.TwoFactorCode, tf.PasskeyAssertion); message != "" {
+		if message := verifySessionTwoFactor(c, tf.TwoFactorCode); message != "" {
 			audit.Record(c, audit.TypeSecurity, "API token issue failed", "invalid two-factor code")
 			c.JSON(http.StatusOK, model.Response{
 				Code:    http.StatusBadRequest,
@@ -1637,7 +1636,6 @@ type settingForm struct {
 	Cover                           uint8
 	Password                        string
 	TwoFactorCode                   string
-	PasskeyAssertion                string
 	UseExternalGeoIP                string
 	EnableIPChangeNotification      string
 	EnablePlainIPInNotification     string
@@ -1782,14 +1780,7 @@ func (ma *memberAPI) updateSetting(c *gin.Context) {
 			})
 			return
 		}
-		// 修改管理员密码只能使用动态验证码，不能用通行密钥代替；仅修改其他安全敏感设置时允许通行密钥。
-		var message string
-		if passwordChanged {
-			message = verifySessionTwoFactor(c, sf.TwoFactorCode)
-		} else {
-			message = verifySessionSecondFactor(c, sf.TwoFactorCode, sf.PasskeyAssertion)
-		}
-		if message != "" {
+		if message := verifySessionTwoFactor(c, sf.TwoFactorCode); message != "" {
 			auditReason := "Admin password change failed"
 			if !passwordChanged {
 				auditReason = "Admin security setting change failed"

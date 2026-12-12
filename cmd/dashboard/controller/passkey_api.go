@@ -23,7 +23,7 @@ import (
 )
 
 // passkey 管理通行密钥（仅超管）。通行密钥只能在设置页添加：
-//   - verify-options：签发当前会话的通行密钥二次验证选项（敏感操作授权、安全设置、管理通行密钥等共用）
+//   - verify-options：为当前会话的敏感操作临时授权签发通行密钥验证选项
 //   - grant：用通行密钥代替动态验证码，为当前会话授予敏感操作授权
 //   - register-options：校验二次验证（已启用时）后签发注册选项
 //   - register：保存注册结果
@@ -83,7 +83,7 @@ func (ma *memberAPI) passkey(c *gin.Context) {
 		if !ma.passkeyRequirePassword(c, req.Password) {
 			return
 		}
-		if !ma.passkeyRequireTwoFactor(c, req.Code, "", "Passkey register failed") {
+		if !ma.passkeyRequireTOTP(c, req.Code, "Passkey register failed") {
 			return
 		}
 		creation, err := beginPasskeyRegistration(c, binding, user.Login, name)
@@ -118,7 +118,7 @@ func (ma *memberAPI) passkey(c *gin.Context) {
 			c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: "通行密钥不存在"})
 			return
 		}
-		if !ma.passkeyRequireTwoFactor(c, req.Code, req.Passkey, "Passkey delete failed") {
+		if !ma.passkeyRequireTOTP(c, req.Code, "Passkey delete failed") {
 			return
 		}
 		passkeyMutationMu.Lock()
@@ -186,8 +186,8 @@ func (ma *memberAPI) passkeyGrant(c *gin.Context, assertion string) {
 	})
 }
 
-// passkeyRequireTwoFactor 已启用双重验证（绑定 TOTP）时校验动态验证码或通行密钥；未通过时写入响应并返回 false。
-func (ma *memberAPI) passkeyRequireTwoFactor(c *gin.Context, code, passkeyAssertion, auditAction string) bool {
+// passkeyRequireTOTP 启用双重验证后，添加和删除通行密钥均需单独校验动态验证码。
+func (ma *memberAPI) passkeyRequireTOTP(c *gin.Context, code, auditAction string) bool {
 	if !singleton.Conf.TwoFactorActive() {
 		return true
 	}
@@ -195,9 +195,9 @@ func (ma *memberAPI) passkeyRequireTwoFactor(c *gin.Context, code, passkeyAssert
 		c.JSON(http.StatusOK, model.Response{Code: http.StatusTooManyRequests, Message: "请求过于频繁，请稍后再试"})
 		return false
 	}
-	if message := verifySessionSecondFactor(c, code, passkeyAssertion); message != "" {
-		if strings.TrimSpace(code) != "" || strings.TrimSpace(passkeyAssertion) != "" {
-			audit.Record(c, audit.TypeSecurity, auditAction, "invalid two-factor code or passkey")
+	if message := verifySessionTwoFactor(c, code); message != "" {
+		if strings.TrimSpace(code) != "" {
+			audit.Record(c, audit.TypeSecurity, auditAction, "invalid two-factor code")
 		}
 		c.JSON(http.StatusOK, model.Response{Code: http.StatusBadRequest, Message: message})
 		return false
